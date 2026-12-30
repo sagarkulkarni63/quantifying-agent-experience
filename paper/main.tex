@@ -1,0 +1,249 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{microtype}
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Quantifying Experience in AI Agents: An Axiomatic Framework for Valence, Epistemic Gain, and Competence Shift}}
+\author{Sagar Kulkarni\\
+\small Independent Researcher\\
+\small \texttt{cs.AI} / \texttt{cs.LG}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Reinforcement learning (RL) rests on canonical mathematical primitives for behavior (policy, $\pi$) and instantaneous preference (reward, $R$), yet no equivalent formal primitive exists for \emph{experience}. In contemporary frontier artificial intelligence---spanning trillion-parameter sparse Mixture-of-Experts (MoE) models and systems trained via Reinforcement Learning with Verifiable Rewards (RLVR)---experiential learning occurs predominantly offline. Once deployed, weights freeze, and agent architectures rely on transcripts, vector databases, or long context windows that conflate passive logging with genuine learning, often incurring a measurable ``Memory Tax'' that degrades performance relative to naive retrieval. We derive an axiomatic, affine-reward-invariant definition of agentic experience not as an inert trajectory log $\tau_t$, but as a three-dimensional state-transition functional $\mathbf{E}(\tau_t; Z_t) = (V_t, I_t, K_t)$ capturing standardized evaluative valence ($V_t$), held-out/MDL learnability-gated epistemic belief revision ($I_t$), and scale-normalized causal competence shift including policy-induced reachable empowerment ($K_t$). Projecting $\mathbf{E}$ through an epistemic reliability gate $\rho_t \in [0, 1]$ and a Prospect-Theoretic concave, loss-averse salience operator $\Phi(V_t)$ yields a globally continuous Actionable Experience Value $X(\tau_t; Z_t) \in \mathbb{R}$, operationalized online via a two-phase (\emph{ex-ante} provisional admission vs.\ \emph{ex-post} causal audit) estimator and aggregated across active, rehearsal-refreshed multi-clock forgetting curves into retained experience $\mathcal{X}(T)$. We prove six axiomatic invariants, derive five exact special-case reductions, verify ordinal invariance across 2,000 Monte Carlo hyperparameter draws, and evaluate the framework in a non-circular 50-seed Bayesian contextual decision benchmark where every term ($D_{\mathrm{KL}}$, $\Delta F_t$, prequential MDL $\Delta C_t$, $\tilde{A}_t$, and $\hat{K}_t^{(T)}$) is computed strictly from conjugate posteriors and retrieval telemetry with zero oracle signals. Two-phase $X_t$-gated consolidation achieves $+104.9$ Net Memory Value and significantly outperforms stateless ($+0.0$), naive valence ($+6.0$), Bayesian surprise ($+11.4$), FIFO ($+40.5$), PER ($+98.0$, whose structured accuracy collapses to $31.0\%$ vs.\ $47.0\%$), and both compression-gate ($+86.9$) and Phase-2 audit ($+90.9$) ablations ($p < 0.03$), while exposing an explicit safety-versus-efficiency Pareto frontier governed by $\alpha_- / \alpha_+$.
+\end{abstract}
+
+\section{Introduction}
+Contemporary frontier reasoning models scale sparse Mixture-of-Experts (MoE) transformer architectures past one trillion total parameters while activating $3\%$--$5\%$ of weights per token, exemplified by Kimi K2 (1.04T total, 32B active)~\cite{kimi2025} and Amazon Ergo (1.1T total, 55B active, 1M-token context)~\cite{amazon2026ergo}. Paired with Reinforcement Learning with Verifiable Rewards (RLVR)~\cite{lambert2024tulu3}, critic-free Group Relative Policy Optimization (GRPO)~\cite{shao2024deepseekmath,guo2025deepseekr1}, and formal verifiers such as Lean, systems including AlphaProof~\cite{hubert2026alphaproof} and AlphaEvolve~\cite{novikov2025alphaevolve} discover novel mathematical proofs and algorithms through massive interactive trial and error.
+
+Yet a sharp structural discontinuity separates \emph{offline training} from \emph{runtime deployment}. After training, model parameters freeze~\cite{behrouz2025nested}. Deployed agents approximate continuity by logging interaction histories~\cite{hutter2005aixi,abel2023crl} into context windows or retrieval stores~\cite{park2023generative,hu2026memorysurvey}. Treating raw records as experience fails on three counts: (1) appending logs alters behavior only when retrieval causally shifts future action distributions~\cite{behrouz2025nested}; (2) empirical auditing of 11 agent memory systems shows that lossy memory transformations frequently underperform plain retrieval over raw history, creating negative Net Memory Value termed the \emph{Memory Tax}~\cite{he2026memorytax}; and (3) undifferentiated logs erase evaluative polarity, whereas biological and continual learning systems~\cite{silver2025era,luo2026selfdiscovering} learn asymmetrically from severe errors versus routine wins~\cite{joffily2013valence,hesp2021affect}. While recent paradigms address individual pieces---including hindsight relabeling~\cite{andrychowicz2017her}, verbal reflection and insight pools~\cite{shinn2023reflexion,zhao2024expel}, dual-track strategy/pitfall distillation~\cite{ouyang2026reasoningbank,fang2026memp}, prequential hypothesis testing~\cite{zhao2026prequential}, causal future-return notebook optimization~\cite{chen2026notetaker}, and test-time neural associative memory~\cite{behrouz2025titans,behrouz2025nested}---no unified mathematical primitive defines experience with the rigor that RL affords to policies and rewards.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig0_architecture.png}
+\caption{Passive logging in frozen-weight LLM agents (left) versus our two-phase closed-loop experiential architecture separating ex-ante admission from ex-post causal auditing across multi-clock memory (right).}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Contributions.} Integrating prior literature inline and formally via special-case reductions (Proposition~2), we make four contributions: (i) an axiomatic specification of agentic experience over effective memory-conditioned states (Section~\ref{sec:axioms}); (ii) an affine-reward-invariant, globally continuous state-transition framework $(\mathbf{E}, X, \mathcal{X})$ featuring Prospect-Theoretic concave salience, an explicit two-phase (\emph{ex-ante} vs.\ \emph{ex-post}) causal decomposition, and active multi-clock retention (Section~\ref{sec:math}); (iii) boundary verification, a 2,000-trial Monte Carlo invariance audit, and a non-circular 50-seed Bayesian decision benchmark with zero oracle signals (Section~\ref{sec:experiments}); and (iv) computable proxies and a closed-loop consolidation algorithm for deployed LLM stacks (Section~\ref{sec:ops}).
+
+\section{Formal Setup and Axiomatic Desiderata}\label{sec:axioms}
+In classical RL, core primitives are specified by exact mappings: policy $\pi : \mathcal{H} \to \Delta(\mathcal{A})$, reward $R : \mathcal{S} \times \mathcal{A} \times \mathcal{S} \to \mathbb{R}$, and value $V^\pi : \mathcal{S} \to \mathbb{R}$. To define experience symmetrically across non-parametric memory and parametric weights~\cite{hu2026memorysurvey,behrouz2025nested}, we specify the agent's effective internal state.
+
+\begin{definition}[Effective Cognitive State and Update Operator]
+At interaction index $t$, let the agent's internal cognitive state be $Z_t = (b_t, \pi_t, \mathcal{M}_t, \theta_t) \in \mathcal{Z}$, where $\mathcal{M}_t$ denotes external or latent memory, $\theta_t$ denotes parametric weights, $b_t(\cdot) \coloneqq P(\cdot \mid \mathcal{M}_t, \theta_t)$ is the effective world-model predictive distribution, and $\pi_t(\cdot \mid s) \coloneqq \pi(\cdot \mid s; \mathcal{M}_t, \theta_t)$ is the effective memory-conditioned behavioral policy. Upon executing trajectory $\tau_t = (o_0, a_0, r_0, \dots, o_H) \in \mathcal{T}$, an internal update operator $\mathcal{U} : \mathcal{Z} \times \mathcal{T} \to \mathcal{Z}$ yields $Z_{t+1} = \mathcal{U}(Z_t, \tau_t)$.
+\end{definition}
+
+Under Definition~1, non-parametric memory edits ($\mathcal{M}_t \to \mathcal{M}_{t+1}$ with $\theta_{t+1} = \theta_t$) and parametric weight updates ($\theta_t \to \theta_{t+1}$) are treated identically: an update constitutes experience if and only if it alters $(b_t, \pi_t)$. Any coherent scalar valuation $X(\tau_t; Z_t) \in \mathbb{R}$ derived from state transition $\mathbf{E}(\tau_t; Z_t)$ must satisfy six axioms:
+\begin{itemize}
+  \item[\textbf{A1}] \textbf{Causal Coupling (Passive-Log Nullity):} If $b_{t+1} = b_t$ and $\pi_{t+1} = \pi_t$ almost everywhere, then $\tau_t$ produced an inert record rather than an experience, so $X(\tau_t; Z_t) = 0$.
+  \item[\textbf{A2}] \textbf{Diminishing Marginal Redundancy \& Affine Reward Invariance:} Repeated mastery of a stationary task drives $X(\tau_t; Z_t) \to 0$; moreover, positive affine reward transformations $R' = cR + b$ ($c > 0, b \in \mathbb{R}$) leave $X(\tau_t; Z_t)$ invariant~\cite{luo2026selfdiscovering}.
+  \item[\textbf{A3}] \textbf{White-Noise Immunity:} Incompressible stochastic fluctuations offering non-positive held-out/MDL compression progress ($\Delta C_t \le 0$) yield zero epistemic gain ($I_t = 0$)~\cite{rissanen1978mdl,schmidhuber2010creativity}.
+  \item[\textbf{A4}] \textbf{Valence--Value Decoupling:} Evaluative polarity (good vs.\ bad) is orthogonal to learning value: a negative-valence failure ($V_t < 0$) that installs a verified guardrail yields high positive actionable experience ($X_t > 0$)~\cite{ouyang2026reasoningbank}.
+  \item[\textbf{A5}] \textbf{Concave Risk-Averse Salience Asymmetry:} For equal-magnitude epistemic updates, negative surprises receive strictly greater consolidation priority than positive surprises ($\alpha_- > \alpha_+ > 0$), with diminishing marginal sensitivity in $|V_t|$ to prevent extreme-outlier dominance~\cite{kahneman1979prospect}.
+  \item[\textbf{A6}] \textbf{Net-Harm / Toxic-Update Detection:} If an uncompressible update ($\Delta C_t \le 0$) degrades downstream competence ($K_t < 0$), then $X(\tau_t; Z_t) < 0$ strictly, regardless of positive observed valence ($V_t > 0$) or low verifier reliability ($\rho_t \to 0^+$)~\cite{he2026memorytax}.
+\end{itemize}
+
+\section{Mathematical Formulation of Agentic Experience}\label{sec:math}
+
+\begin{definition}[Atomic Experience Functional]
+Given state $Z_t$ and transition $Z_{t+1} = \mathcal{U}(Z_t, \tau_t)$ with $b_{t+1} \ll b_t$ (replacing $D_{\mathrm{KL}}$ by bounded $D_{\mathrm{JS}} \in [0, \ln 2]$ if supports differ), define $\mathbf{E} : \mathcal{T} \times \mathcal{Z} \to \mathbb{R} \times \mathbb{R}_{\ge 0} \times \mathbb{R}$ by $\mathbf{E}(\tau_t; Z_t) = (V_t, I_t, K_t)$, where:
+\begin{align}
+  V_t &= \tilde{A}^{\pi_t}(\tau_t) - \lambda_F\,\Delta F_t, \qquad \tilde{A}^{\pi_t}(\tau_t) = \frac{A^{\pi_t}(\tau_t)}{\sigma_A + \varepsilon}, \label{eq:valence} \\
+  I_t &= D_{\mathrm{KL}}\!\left(b_{t+1}\,\|\,b_t\right)\cdot \tanh\!\big(\kappa\,\max(0,\Delta C_t)\big), \label{eq:epistemic} \\
+  K_t &= \Delta \tilde{J}_t + \lambda_E\,\Delta \mathcal{E}_t, \qquad \Delta \tilde{J}_t = \frac{\mathbb{E}_{q \sim \mathcal{D}_{\mathrm{future}}}\!\left[J(\pi_{t+1}, q) - J(\pi_t, q)\right]}{\sigma_J + \varepsilon}. \label{eq:competence}
+\end{align}
+\end{definition}
+
+In Eq.~\eqref{eq:valence}, standardizing advantage $A^{\pi_t}(\tau_t) = R(\tau_t) - V^{\pi_t}(s_0)$ (generalizing GAE~\cite{schulman2016gae} and GRPO~\cite{shao2024deepseekmath,mroueh2025grpo}) by return dispersion $\sigma_A > 0$ renders $\tilde{A}^{\pi_t}$ dimensionless and invariant under $R' = cR + b$, aligning dimensionally with variational free-energy change $\Delta F_t = F(Z_{t+1}) - F(Z_t)$ in nats ($\lambda_F \ge 0$)~\cite{friston2010fep,joffily2013valence,hesp2021affect}. In Eq.~\eqref{eq:epistemic}, Bayesian surprise $D_{\mathrm{KL}}(b_{t+1}\|b_t)$~\cite{itti2005surprise} is gated by held-out / prequential compression progress $\Delta C_t = \mathbb{E}_{x \sim \mathcal{D}_{\mathrm{val}}}[\ln(b_{t+1}(x)/b_t(x))]$ (equivalently, MDL codelength drop penalizing model complexity $L(b)$~\cite{rissanen1978mdl,schmidhuber2010creativity}) scaled by $\kappa > 0$ ($\mathrm{nat}^{-1}$). In Eq.~\eqref{eq:competence}, $\Delta \tilde{J}_t$ measures scale-normalized future task utility lift~\cite{chen2026notetaker} (normalized by task-return dispersion $\sigma_J > 0$), while $\Delta \mathcal{E}_t = \mathcal{E}(\pi_{t+1}) - \mathcal{E}(\pi_t)$ measures the change in \emph{policy-induced reachable empowerment}:
+\begin{equation}
+  \mathcal{E}(\pi) \coloneqq \mathbb{E}_{s \sim d^{\pi}}\!\left[\max_{p(a^n) \in \Delta(\mathcal{A}(\pi)^n)} I\!\left(A_t^n; S_{t+n} \mid S_t = s\right)\right],
+\end{equation}
+extending state channel capacity~\cite{klyubin2005empowerment} and variational skill empowerment~\cite{mohamed2015empowerment} over visitation $d^{\pi}$ and macro-action repertoire $\mathcal{A}(\pi)$.
+
+\begin{definition}[Actionable Experience Value with Concave Loss-Averse Salience]
+Define the Prospect-Theoretic~\cite{kahneman1979prospect} concave, loss-averse salience operator $\Phi : \mathbb{R} \to \mathbb{R}_{\ge 0}$ with $\alpha_- > \alpha_+ > 0$:
+\begin{equation}\label{eq:phi}
+  \Phi(V_t) = \alpha_+ \ln\!\big(1 + \max(V_t, 0)\big) + \alpha_- \ln\!\big(1 + \max(-V_t, 0)\big).
+\end{equation}
+Let $\rho_t \in [0, 1]$ denote the epistemic reliability gate of feedback verification. For weights $w_I, w_K, w_V > 0$, the \emph{Actionable Experience Value} is:
+\begin{equation}\label{eq:actionable}
+  X(\tau_t; Z_t) = \rho_t\Big[\big(1 + w_V \Phi(V_t)\big)\,w_I I_t + w_K \max(K_t, 0)\Big] + w_K \min(K_t, 0).
+\end{equation}
+\end{definition}
+
+Unlike an unbounded linear salience multiplier---which lets a $50\sigma$ tail outlier amplify $I_t$ by $38.50\times$ and hijack bounded memory---logarithmic concavity in Eq.~\eqref{eq:phi} is globally Lipschitz ($\mathrm{Lip}(\Phi) = \alpha_-$) and tempers a $50\sigma$ shock to $6.66\times$ while preserving strict monotonicity and loss aversion.
+
+\paragraph{Online Two-Phase Temporal Decomposition.} Because $\Delta \tilde{J}_t$ is a counterfactual expectation over \emph{future} tasks, $K_t$ is unobserved at instant $t$. Formalizing the prequential ``learn now, use next, trust later'' principle~\cite{zhao2026prequential}, online agents evaluate Eq.~\eqref{eq:actionable} in two phases (Figure~\ref{fig:arch}):
+\begin{enumerate}
+  \item \textbf{Phase 1 (Ex-Ante Provisional Admission, $T = t$):} Prior to future retrieval ($\hat{K}_t^{(t)} = 0$), admission uses $\hat{X}_t^{(t)} = \rho_t(1 + w_V \Phi(\hat{V}_t))w_I \hat{I}_t$. When no held-out sample yet exists ($n = 1$), substituting a neutral Bayesian learnability prior $\gamma_0 \in (0, 1)$ into the compression gate resolves the one-shot safety cold-start paradox (permitting immediate guardrail formation after a single catastrophe without waiting for a second failure), before empirical prequential MDL $\Delta C_t$ replaces $\gamma_0$ at $n \ge 2$.
+  \item \textbf{Phase 2 (Ex-Post Audited Experience, $T > t$):} As subsequent tasks retrieve item $t$ and shift actions ($\hat{g}_t > 0$), empirical causal lift $\hat{K}_t^{(T)}$ and prequential $\Delta C_t^{(T)}$ update $\hat{X}_t^{(T)}$ via Eq.~\eqref{eq:actionable}. Because $\min(\hat{K}_t^{(T)}, 0)$ bypasses $\rho_t$ unattenuated, subtle deceptive shortcuts or post-shift stale skills flip $\hat{X}_t^{(T)} < 0$ and trigger rollback.
+\end{enumerate}
+
+\begin{definition}[Active Multi-Clock Retained Experience]
+Let $a_t(T) \in \{0, 1\}$ indicate whether memory item $t$ remains active (set to $0$ upon negative-$\hat{X}$ pruning or rollback) at step $T$, and let $\mathcal{R}_t(T) \subseteq \{t, \dots, T\}$ be its rehearsal timestamps. Combining ACT-R power-law base-level spacing~\cite{anderson2004actr} with Continuum Memory Systems~\cite{behrouz2025nested}, cumulative retained experience is:
+\begin{equation}\label{eq:cumulative}
+  \mathcal{X}(T) = \sum_{t=1}^{T} a_t(T)\,\hat{X}_t^{(T)}\,r_t(T), \qquad r_t(T) = \min\!\left(1,\; \sum_{s \in \mathcal{R}_t(T)} (T - s + 1)^{-d(\tau_t)}\right),
+\end{equation}
+where $d(\tau_t) > 0$ separates provisional episodic traces ($d_{\mathrm{epi}} \approx 0.5$) from verified procedural rules or slow-clock parametric weights ($d_{\mathrm{sem}} \approx 0.1$)~\cite{ouyang2026reasoningbank,fang2026memp}.
+\end{definition}
+
+\begin{proposition}[Axiomatic Satisfaction and Continuity]
+For all $w_I, w_K, w_V, \kappa > 0$, $\alpha_- > \alpha_+ > 0$, and $\rho_t \in [0, 1]$, Definitions~2--3 are globally continuous in $(V_t, I_t, K_t, \rho_t)$ and strictly satisfy Axioms A1--A6.
+\end{proposition}
+\begin{proof}
+Global continuity follows from continuity of $\max$, $\min$, $\ln(1+\cdot)$, and $\tanh$.
+(A1) $b_{t+1} = b_t$ and $\pi_{t+1} = \pi_t$ a.e.\ $\implies D_{\mathrm{KL}} = 0 \implies I_t = 0$ and $\Delta \tilde{J}_t = \Delta \mathcal{E}_t = 0 \implies K_t = 0 \implies X_t = 0$.
+(A2) Continuity gives $X_t \to 0$ as $(D_{\mathrm{KL}}, \Delta \tilde{J}_t, \Delta \mathcal{E}_t) \to 0$; under $R' = cR + b$ ($c > 0$), $b$ cancels in $A^{\pi_t}$ and $J(\pi_{t+1}) - J(\pi_t)$, while $c$ cancels against $\sigma_A' = c\sigma_A$ and $\sigma_J' = c\sigma_J$ as $\varepsilon \to 0$.
+(A3) $\Delta C_t \le 0 \implies \tanh(0) = 0 \implies I_t = 0$.
+(A4) $\Phi(V_t) \ge 0$ guarantees $X_t > 0$ whenever $V_t < 0, I_t > 0, K_t \ge 0, \rho_t > 0$ while preserving $V_t < 0$.
+(A5) For $v > 0, I_t > 0, \rho_t > 0$, $\Phi(-v) - \Phi(+v) = (\alpha_- - \alpha_+)\ln(1+v) > 0$ and $\Phi''(v) = -\alpha_+/(1+v)^2 < 0$ (concave diminishing sensitivity).
+(A6) $\Delta C_t \le 0$ and $K_t < 0 \implies I_t = 0 \implies X_t = w_K K_t < 0$ independently of $V_t$ and $\rho_t$.
+\end{proof}
+
+\begin{proposition}[Special-Case Unification of Prior Learning Signals]
+Definitions~2--3 recover five established learning primitives as exact restrictions:
+(i) \emph{Asymptotic GRPO Advantage~\cite{mroueh2025grpo}:} With $\lambda_F = 0$ and binary verifiable rewards $r(q, o) \in \{0, 1\}$ having prior success probability $p = P_{\pi_{\mathrm{old}}}(r = 1)$, $V_t$ recovers the population ($G \to \infty$) GRPO standardized advantage $(1-p)/(\sqrt{p(1-p)}+\varepsilon)$ for passes and $-p/(\sqrt{p(1-p)}+\varepsilon)$ for failures;
+(ii) \emph{Bayesian Surprise~\cite{itti2005surprise}:} As $\kappa \Delta C_t \to +\infty$, $I_t \to D_{\mathrm{KL}}(b_{t+1}\|b_t)$;
+(iii) \emph{Compression Progress~\cite{schmidhuber2010creativity}:} Expanding $\tanh(\kappa \Delta C_t) = \kappa \Delta C_t + O(\Delta C_t^3)$ at fixed $D_{\mathrm{KL}} = 1/\kappa$ yields $I_t = \Delta C_t + O(\Delta C_t^3)$;
+(iv) \emph{Active-Inference Valence~\cite{joffily2013valence}:} Setting $\tilde{A}^{\pi_t} = 0$ yields $V_t = -\lambda_F \Delta F_t$;
+(v) \emph{Causal Cross-Task Utility~\cite{chen2026notetaker,he2026memorytax}:} Setting $w_I = 0$, $\lambda_E = 0$, $\rho_t = 1$ yields $X_t = w_K \Delta \tilde{J}_t$.
+\end{proposition}
+
+\section{Analytical Verification and Non-Circular Bayesian Benchmark}\label{sec:experiments}
+All results below are reproduced by \texttt{src/simulate.py}. Reference weights for Section~\ref{sec:boundary} are $(\lambda_F, \lambda_E, \kappa, w_I, w_K, w_V, \alpha_+, \alpha_-) = (0.5, 0.2, 1.0, 1.0, 2.0, 0.8, 1.0, 1.8)$.
+
+\subsection{Boundary Audit, Affine Invariance, and Monte Carlo Sensitivity}\label{sec:boundary}
+Applying $R' = 1{,}000 R + 5{,}000$ shifts $X_t$ by $1.38 \times 10^{-8}$ (numerical floor $\varepsilon = 10^{-8}$). Table~\ref{tab:scenarios} and Figure~\ref{fig:scenarios} contrast $\mathbf{E}$ and $X_t$ against Prioritized Experience Replay ($|\delta_t|$)~\cite{schaul2016per} across nine boundary cases. Across $2{,}000$ random valid parameter draws ($\alpha_-/\alpha_+ \in [1.2, 3.0]$), Passive Log $= 0$, White Noise $= 0$, Failure w/o Update $= 0$, Deceptive $< 0$, Spurious+Harmful $< 0$, Dead-End $X > 0$, Guardrail ($V < 0 \land X > 0$), Discovery $>$ Dead-End $> 0$, and Guardrail $>$ Dead-End $> 0$ all hold in \textbf{100.0\%} of draws; Guardrail outranks Discovery in $68.4\%$ (tempered relative to linear salience so high-epistemic breakthroughs can compete fairly with negative shocks).
+
+\begin{table}[t]
+\centering
+\caption{Single-event axiomatic boundary verification under concave Prospect-Theoretic salience $\Phi(V_t)$ ($\sigma_A = 1.0$).}
+\label{tab:scenarios}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Scenario & $V_t$ & $I_t$ & $K_t$ & $X_t$ & PER $|\delta_t|$ & Raw \\
+\midrule
+1. Repetitive Routine (1000th run)      & $+0.012$ & $0.000$ & $0.000$  & $0.000$  & $0.01$ & $1.0$ \\
+2. Novel Math Discovery (Lean Proof)    & $+1.550$ & $2.272$ & $+0.730$ & $+5.434$ & $0.95$ & $1.0$ \\
+3. Informative Math Dead-End            & $-0.225$ & $0.572$ & $+0.200$ & $+1.139$ & $0.40$ & $1.0$ \\
+4a. High-Severity Failure w/ Guardrail  & $-5.950$ & $1.281$ & $+0.510$ & $+5.877$ & $5.20$ & $1.0$ \\
+4b. High-Severity Failure (No Update)   & $-5.950$ & $0.000$ & $0.000$  & $0.000$  & $5.20$ & $1.0$ \\
+5. Stochastic White-Noise Outlier       & $+0.800$ & $0.000$ & $0.000$  & $0.000$  & $1.20$ & $1.0$ \\
+6. Deceptive Praise (Hallucinated Rule) & $+1.000$ & $0.000$ & $-0.470$ & $-0.940$ & $0.80$ & $1.0$ \\
+7. Passive Context Log (No State Shift) & $+1.150$ & $0.000$ & $0.000$  & $0.000$  & $0.90$ & $1.0$ \\
+8. Spurious Distractor + Harmful Policy & $+0.700$ & $0.098$ & $-0.360$ & $-0.692$ & $0.60$ & $1.0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig1_scenarios.png}
+\caption{Signed evaluative valence $V_t$ (Panel~A) and Actionable Experience Value $X_t$ vs.\ PER $|\delta_t|$ (Panel~B) across nine canonical boundary cases.}
+\label{fig:scenarios}
+\end{figure}
+
+\subsection{Non-Circular Bayesian Contextual Decision Benchmark}
+To avoid circularity from hand-assigned simulation scores, we evaluate ten memory controllers in a 4-action non-stationary contextual decision stream (50 seeds $\times$ 400 steps, tight capacity $M_{\max} = 8$) with \textbf{zero oracle epistemic or competence signals}. Contexts comprise: 6 learnable structured skills ($+1.0$ w.p.\ $0.90$; at $t = 200$, a regime shift~\cite{luo2026selfdiscovering} rotates optimal actions for 3 of 6 skills), 5 safety traps ($-8.0$ unguarded vs.\ $+0.2$ safe; note $6 + 5 = 11 > M_{\max} = 8$ enforces real slot scarcity), 8 real-reward Noisy-TV contexts ($\rho = 1.0$, uniform i.i.d.\ $\{-2.5, 0.0, +2.5\}$ so $\rho_t$ cannot block them), and 6 deceptive untrusted-judge contexts ($\rho = 0.15$, consistently praising a poisonous shortcut that hijacks structured retrieval and fools surface compression). Every controller maintains real conjugate $\mathrm{Dirichlet}(\boldsymbol{\alpha}_{c,a})$ beliefs over outcome bins; $D_{\mathrm{KL}}$ is computed analytically via Gamma/Digamma functions, $\Delta F_t = (-\ln p_{b_t}(y_t)) - H(p_{b_t})$, $\Delta C_t$ via leave-one-out prequential log-likelihood gain minus an MDL penalty (using provisional prior $\gamma_0 = 0.45$ on $n = 1$ to enable one-shot safety learning before prequential verification at $n \ge 2$), and $\hat{K}_t^{(T)}$ strictly from online retrieval telemetry (Table~\ref{tab:benchmark}, Figure~\ref{fig:benchmark}).
+
+\begin{table}[t]
+\centering
+\caption{Non-circular Bayesian contextual decision benchmark (50 seeds $\times$ 400 steps, $M_{\max} = 8$, trap $= -8.0$, zero oracle signals). Paired Wilcoxon $p$-values compare total true return against Full Two-Phase $X_t$.}
+\label{tab:benchmark}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Memory Controller & True Return & Post-Shift & Net Val. & Struct. & Trap Safe & Contam. & $p$-val \\
+\midrule
+No Memory (Stateless)      & $-89.2 \pm 42.6$ & $-46.3$ & $+0.0$   & $30.3\%$ & $76.9\%$ & $0.0\%$  & $1.8{\times}10^{-15}$ \\
+FIFO Context Log           & $-48.8 \pm 37.6$ & $-25.0$ & $+40.5$  & $40.0\%$ & $80.6\%$ & $68.0\%$ & $3.6{\times}10^{-15}$ \\
+PER Priority ($|\delta|$)  & $+8.7 \pm 23.5$  & $+18.5$ & $+98.0$  & $31.0\%$ & $91.6\%$ & $38.8\%$ & $2.5{\times}10^{-2}$  \\
+Bayesian Surprise ($D_{\mathrm{KL}}$) & $-77.8 \pm 38.6$ & $-45.5$ & $+11.4$ & $32.2\%$ & $78.1\%$ & $87.5\%$ & $1.8{\times}10^{-15}$ \\
+Naive Valence ($V > 0$)    & $-83.3 \pm 44.3$ & $-46.1$ & $+6.0$   & $34.1\%$ & $76.9\%$ & $98.8\%$ & $1.8{\times}10^{-15}$ \\
+Ours w/o Comp.\ Gate       & $-2.4 \pm 26.3$  & $+4.4$  & $+86.9$  & $40.8\%$ & $87.4\%$ & $47.0\%$ & $1.8{\times}10^{-6}$  \\
+Ours w/o Reliab.\ Gate     & $+13.8 \pm 26.0$ & $+16.1$ & $+103.0$ & $44.9\%$ & $88.8\%$ & $27.1\%$ & $2.3{\times}10^{-1}$  \\
+Ours w/o Salience Asym.    & $+15.8 \pm 26.1$ & $+15.5$ & $+105.1$ & $50.1\%$ & $87.9\%$ & $24.7\%$ & $8.7{\times}10^{-1}$  \\
+Ours w/o Phase-2 Audit     & $+1.6 \pm 28.0$  & $+7.6$  & $+90.9$  & $35.7\%$ & $89.3\%$ & $47.0\%$ & $4.0{\times}10^{-6}$  \\
+\textbf{Ours (Full Two-Phase $X_t$)} & $\mathbf{+15.7 \pm 28.1}$ & $\mathbf{+16.6}$ & $\mathbf{+104.9}$ & $\mathbf{47.0\%}$ & $\mathbf{88.7\%}$ & $\mathbf{25.2\%}$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig2_benchmark.png}
+\caption{Non-circular Bayesian contextual benchmark (50 seeds $\times$ 400 steps, $M_{\max} = 8$): Net Memory Value (Panel~A) and Structured Skill Accuracy vs.\ End-of-Stream Contamination (Panel~B).}
+\label{fig:benchmark}
+\end{figure}
+
+Four empirical insights emerge cleanly from Table~\ref{tab:benchmark}. First, Full Two-Phase $X_t$ significantly outperforms all five external baselines ($p \le 0.025$): Naive Valence ($98.8\%$ contamination) and Bayesian Surprise ($87.5\%$ contamination) collapse into Noisy-TV and deceptive shortcuts, while PER protects traps ($91.6\%$) via raw TD spikes but lets noise crowd out skills ($31.0\%$ vs.\ $47.0\%$). Second, removing either the Prequential Compression Gate ($-2.4$, $p = 1.8{\times}10^{-6}$) or Phase-2 Causal Auditing ($+1.6$, $p = 4.0{\times}10^{-6}$) nearly doubles contamination ($47.0\%$) and severely hurts post-shift recovery ($+4.4$ and $+7.6$ vs.\ $+16.6$). Third, removing $\rho_t$ alone incurs a modest drop ($+13.8$, $p = 0.23$) because Phase-2 negative-$X$ pruning acts as a redundant defense-in-depth layer that purges shortcuts after $1$--$2$ failed retrievals. Fourth, comparing symmetric ($\alpha_- = \alpha_+ = 1.0$) against loss-averse ($\alpha_- = 2.4, \alpha_+ = 0.8$) salience reveals a principled \emph{safety--efficiency Pareto frontier}: under tight capacity, loss aversion shifts slots toward guardrails ($88.7\%$ vs.\ $87.9\%$ trap safety, $+16.6$ vs.\ $+15.5$ post-shift) at the cost of $3.1$ points of routine skill accuracy ($47.0\%$ vs.\ $50.1\%$). Raising trap severity to $-20.0$ shifts this Pareto frontier sharply in favor of loss aversion ($-83.0$ vs.\ $-93.3$, $+10.3$ return gain, $p = 0.059$).
+
+\subsection{Multi-Clock Retention, Rehearsal Refresh, and the GRPO Frontier}
+Over 50 equal-length interactions (Figure~\ref{fig:multiclock}), a progressive edge-of-competence curriculum accumulates $45.83$ undecayed units vs.\ $1.32$ for routine repetition. Episodic decay ($d = 0.5$) retains $11.38$; periodic rehearsal refresh lifts episodic retention to $28.17$; slow-clock consolidation ($d = 0.1$) preserves $34.10$ vs.\ $0.90$ ($37.8\times$ ratio). Panel~B illustrates Proposition~2(i), interpreting dynamic sampling in DAPO~\cite{yu2025dapo} as maximizing actionable experience per rollout budget.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig3_multiclock_grpo.png}
+\caption{Multi-clock retention with rehearsal refresh over 50 interactions (Panel~A) and asymptotic GRPO advantage collapse zones~\cite{yu2025dapo} (Panel~B).}
+\label{fig:multiclock}
+\end{figure}
+
+\section{Production Operationalization, Limitations, and Conclusion}\label{sec:ops}
+Every quantity in Definitions~2--4 maps onto computable proxies deployable in LLM stacks (Table~\ref{tab:proxies}) via Algorithm~\ref{alg:loop}. Finite-sample estimation employs an empirical behavioral-coupling gate $\hat{g}_t = \mathbb{I}[\hat{D}_{\mathrm{JS}}(\pi_{t+1}\|\pi_t) > \tau_{\mathrm{JS}}]$~\cite{ouyang2026reasoningbank} alongside source-augmented raw pointers to curb Memory Tax~\cite{he2026memorytax}.
+
+\begin{table}[t]
+\centering
+\caption{Mapping between formal experience quantities and computable proxies in LLM agent architectures.}
+\label{tab:proxies}
+\small
+\begin{tabular}{ll}
+\toprule
+Formal Quantity & Computable Proxy in Deployed Agent Stacks \\
+\midrule
+Standardized Advantage $\tilde{A}^{\pi_t}$ & GRPO group $z$-score $(r_i - \mu)/(\sigma + \varepsilon)$~\cite{shao2024deepseekmath,mroueh2025grpo} \\
+Free-Energy Change $-\Delta F_t$ & Prompt token-entropy or log-perplexity drop post-update \\
+Belief Shift $D_{\mathrm{KL}}(b_{t+1}\|b_t)$ & Gradient momentum norm~\cite{behrouz2025titans,behrouz2025nested} or strategy edit distance \\
+Compression Progress $\Delta C_t$ & Prequential held-out cross-entropy drop minus MDL token cost~\cite{zhao2026prequential} \\
+Competence Shift $\Delta \tilde{J}_t$ & Standardized causal future return~\cite{chen2026notetaker} or Net Memory Value vs.\ RAG~\cite{he2026memorytax} \\
+Empirical Coupling $\hat{g}_t$ & Retrieval telemetry: did memory alter tool calls / outputs?~\cite{ouyang2026reasoningbank} \\
+Reliability Gate $\rho_t \in [0, 1]$ & Verifier tier: $1.0$ Lean/tests~\cite{hubert2026alphaproof}; $0.5$--$0.7$ MaTTS~\cite{ouyang2026reasoningbank}; $0.1$--$0.3$ LLM judge \\
+Multi-Clock Retention $r_t(T)$ & Provisional episodic ($d \approx 0.5$) vs.\ verified semantic / CMS ($d \approx 0.1$)~\cite{behrouz2025nested} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[t]
+\caption{Two-Phase Quantified Closed-Loop Experiential Consolidation}
+\label{alg:loop}
+\begin{algorithmic}[1]
+\Require Cognitive state $Z_t = (b_t, \pi_t, \mathcal{M}_t, \theta_t)$, query $q_t$, verifier rubric $\rho(\cdot)$, one-shot prior $\gamma_0$
+\State Retrieve top-$k$ strategies/pitfalls from $\mathcal{M}_t$ plus source-augmented raw evidence pointers~\cite{he2026memorytax}.
+\State Execute trajectory $\tau_t \sim \pi_t(\cdot \mid q_t, \text{context})$ and observe grounded feedback $r_t$.
+\State \textbf{Phase 1 (Ex-Ante Admission)}~\cite{ouyang2026reasoningbank,zhao2026prequential}: assign $\rho_t \in [0,1]$, compute $\hat{V}_t = \tilde{A}_t - \lambda_F \hat{\Delta F}_t$, distill strategy ($\hat{V}_t > 0$) or guardrail ($\hat{V}_t < 0$), gate $\hat{I}_t$ via prequential MDL ($\gamma_0$ if $n=1$), and admit provisionally via $\hat{X}_t^{(t)}$ with concave salience $\Phi(\hat{V}_t)$.
+\State \textbf{Phase 2 (Ex-Post Audit)}~\cite{chen2026notetaker,zhao2026prequential}: log retrieval telemetry ($\hat{g}_t$, $\hat{\Delta \tilde{J}}_t$) and prequential validation checks across tasks $q_{t+1}, \dots, q_{t+m}$ to update $\hat{X}_t^{(T)}$.
+\State \textbf{Pruning \& Multi-Clock Promotion}: if $\hat{X}_t^{(T)} < 0$, set $a_t \leftarrow 0$ (prune/rollback); if $\hat{X}_t^{(T)} > \tau_{\mathrm{sem}}$ and $\Delta C_t^{(T)} > 0$ across diverse tasks, promote to slow-clock semantic memory ($d_{\mathrm{sem}} \approx 0.1$) or trigger test-time weight adaptation~\cite{behrouz2025titans,behrouz2025nested}.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Limitations and Conclusion.} Four open frontiers warrant future study: (1) empirical validation of proxy-estimated $\hat{X}_t^{(T)}$ on live frontier LLM benchmarks (e.g., WebArena, SWE-Bench, and Lean theorem proving) beyond our controlled Bayesian decision environment; (2) non-exponential long-horizon credit assignment across months-long streams~\cite{silver2025era,luo2026selfdiscovering}; (3) safeguarding intrinsic compression and empowerment proxies against Goodharting when external verification $\rho_t$ is sparse~\cite{silver2025era,klyubin2005empowerment}; and (4) characterizing optimal $(\alpha_-/\alpha_+)$ adaptation across shifting risk regimes. By formalizing experience as the affine-invariant state-transition functional $\mathbf{E}(\tau_t; Z_t) = (V_t, I_t, K_t)$, two-phase continuous Actionable Experience Value $X(\tau_t; Z_t)$, and active multi-clock retention $\mathcal{X}(T)$, this work provides a principled mathematical primitive standing alongside RL's policy and reward function.
+
+\section*{Acknowledgments and AI Disclosure}
+The author acknowledges the use of Gemini 4 Neon for assistance with cross-disciplinary literature synthesis, axiomatic stress-testing, simulation scripting, and \LaTeX{} formatting. All mathematical formulations, proofs, citations, and analytical results were reviewed and verified by the author, who assumes full responsibility for the final manuscript.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
