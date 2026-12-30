@@ -7,15 +7,14 @@
 **Sagar Kulkarni** · Independent Researcher · December 2026
 
 [![Categories](https://img.shields.io/badge/arXiv-cs.AI%20%7C%20cs.LG-b31b1b.svg)](#citation)
-[![Code License](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
-[![Paper License](https://img.shields.io/badge/Paper-CC%20BY%204.0-lightgrey.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg)](#reproduce-results)
 <!-- Uncomment after minting via Zenodo / uploading to arXiv:
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![arXiv](https://img.shields.io/badge/arXiv-2612.XXXXX-b31b1b.svg)](https://arxiv.org/abs/2612.XXXXX)
 -->
 
-[Read the Paper (PDF)](paper/main.pdf) · [LaTeX Source](paper/main.tex) · [Core Equations](#core-formulation) · [Benchmark Results](#benchmark-results) · [Reproduce](#reproduce-results) · [Cite](#citation)
+[Read the Paper (PDF)](Quantifying_Experience_in_AI_Agents__An_Axiomatic_Framework_for_Valence__Epistemic_Gain__and_Competence_Shift.pdf) · [LaTeX Source](paper/main.tex) · [Core Equations](#core-formulation) · [Benchmark Results](#benchmark-results) · [Reproduce](#reproduce-results) · [Cite](#citation)
 
 </div>
 
@@ -129,7 +128,7 @@ Definitions 2–3 are **globally continuous**, **positive-affine reward invarian
 ## Reproduce Results
 
 ```bash
-git clone [https://github.com/sagarkulkarni63/quantifying-agent-experience.git](https://github.com/sagarkulkarni63/quantifying-agent-experience.git)
+git clone https://github.com/sagarkulkarni63/quantifying-agent-experience.git
 cd quantifying-agent-experience
 pip install numpy pandas scipy matplotlib
 python src/simulate.py
@@ -150,10 +149,10 @@ pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 
 ```text
 quantifying-agent-experience/
+├── Quantifying_Experience_in_AI_Agents__An_Axiomatic_Framework_for_Valence__Epistemic_Gain__and_Competence_Shift.pdf  # Compiled preprint PDF
 ├── paper/
 │   ├── main.tex                  # arXiv-ready LaTeX manuscript
-│   ├── references.bib            # 37 verified BibTeX entries (1-to-1 matched)
-│   └── main.pdf                  # Compiled preprint PDF
+│   └── references.bib            # 37 verified BibTeX entries (1-to-1 matched)
 ├── figures/
 │   ├── fig0_architecture.png     # Passive logging vs. two-phase architecture
 │   ├── fig1_scenarios.png        # 9-scenario axiomatic boundary audit
@@ -161,9 +160,7 @@ quantifying-agent-experience/
 │   └── fig3_multiclock_grpo.png  # Multi-clock retention & GRPO frontier
 ├── src/
 │   └── simulate.py               # Zero-oracle simulation & figure generator
-├── build_release.py              # Linter, PDF builder, and release zipper
-├── CITATION.cff                  # GitHub citation metadata
-├── LICENSE                       # Dual MIT (code) / CC-BY-4.0 (paper)
+├── LICENSE                       # MIT License
 └── README.md
 ```
 
@@ -177,7 +174,7 @@ This work is a **formal axiomatic framework and controlled empirical validation*
 
 ## Citation
 
-If you find this framework useful in your research or agent architecture, please cite it using GitHub's **"Cite this repository"** button or:
+If you find this framework useful in your research or agent architecture, please cite it as:
 
 ```bibtex
 @misc{kulkarni2026quantifying,
@@ -185,7 +182,7 @@ If you find this framework useful in your research or agent architecture, please
   author = {Kulkarni, Sagar},
   year   = {2026},
   month  = dec,
-  note   = {Preprint. Code and manuscript available at \url{[https://github.com/sagarkulkarni63/quantifying-agent-experience](https://github.com/sagarkulkarni63/quantifying-agent-experience)}}
+  note   = {Preprint. Code and manuscript available at \url{https://github.com/sagarkulkarni63/quantifying-agent-experience}}
 }
 ```
 
@@ -193,8 +190,7 @@ If you find this framework useful in your research or agent architecture, please
 
 ## License
 
-* **Code (`src/`, `build_release.py`):** [MIT License](LICENSE)
-* **Manuscript & Figures (`paper/`, `figures/`):** [CC BY 4.0](LICENSE)
+This repository is licensed under the [MIT License](LICENSE).
 
 ---
 
