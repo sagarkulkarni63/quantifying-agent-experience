@@ -6,7 +6,7 @@
 
 **Sagar Kulkarni** · Independent Researcher · December 2026
 
-[![Categories](https://img.shields.io/badge/arXiv-cs.AI%20%7C%20cs.LG-b31b1b.svg)](#citation)
+![Categories](https://img.shields.io/badge/arXiv-cs.AI%20%7C%20cs.LG-b31b1b.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg)](#reproduce-results)
 <!-- Uncomment after minting via Zenodo / uploading to arXiv:
@@ -14,7 +14,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2612.XXXXX-b31b1b.svg)](https://arxiv.org/abs/2612.XXXXX)
 -->
 
-[Read the Paper (PDF)](Quantifying_Experience_in_AI_Agents__An_Axiomatic_Framework_for_Valence__Epistemic_Gain__and_Competence_Shift.pdf) · [LaTeX Source](paper/main.tex) · [Core Equations](#core-formulation) · [Benchmark Results](#benchmark-results) · [Reproduce](#reproduce-results) · [Cite](#citation)
+[Read the Paper (PDF)](Quantifying_Experience_in_AI_Agents__An_Axiomatic_Framework_for_Valence__Epistemic_Gain__and_Competence_Shift.pdf) · [LaTeX Source](paper/main.tex) · [Core Equations](#core-formulation) · [Benchmark Results](#benchmark-results) · [Reproduce](#reproduce-results)
 
 </div>
 
@@ -169,22 +169,6 @@ quantifying-agent-experience/
 ## Scope and Limitations
 
 This work is a **formal axiomatic framework and controlled empirical validation**. While the Bayesian benchmark is strictly non-circular and uses zero oracle signals, it operates in a 4-action tabular environment rather than a live LLM agent harness. Evaluating proxy-estimated $\hat{X}_t^{(T)}$ on end-to-end benchmarks (e.g., ALFWorld, WebArena-Lite, SWE-Bench, and Lean theorem proving) is left as the primary direction for future empirical work.
-
----
-
-## Citation
-
-If you find this framework useful in your research or agent architecture, please cite it as:
-
-```bibtex
-@misc{kulkarni2026quantifying,
-  title  = {Quantifying Experience in {AI} Agents: An Axiomatic Framework for Valence, Epistemic Gain, and Competence Shift},
-  author = {Kulkarni, Sagar},
-  year   = {2026},
-  month  = dec,
-  note   = {Preprint. Code and manuscript available at \url{https://github.com/sagarkulkarni63/quantifying-agent-experience}}
-}
-```
 
 ---
 
